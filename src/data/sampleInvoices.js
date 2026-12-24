@@ -1,11 +1,11 @@
 import { addDaysISO, getTodayISO } from '../utils/invoiceUtils'
 
 export const DEFAULT_BUSINESS = {
-  name: 'Apex Digital Solutions',
+  name: '',
   logo: '',
-  address: '402, Tech Park Plaza, MG Road, Bengaluru, Karnataka - 560001',
-  phone: '+91 98765 43210',
-  gstin: '29AABCU9603R1ZM',
+  address: '',
+  phone: '',
+  gstin: '',
 }
 
 export function createEmptyInvoice(existingInvoices = [], nextNumber) {
@@ -42,146 +42,4 @@ export function createEmptyInvoice(existingInvoices = [], nextNumber) {
   }
 }
 
-export const SAMPLE_INVOICES = [
-  {
-    id: 'sample-1',
-    invoiceNumber: 'INV-2026-0001',
-    invoiceDate: '2026-12-05',
-    dueDate: '2026-12-20',
-    status: 'paid',
-    template: 'modern',
-    gstType: 'cgst_sgst',
-    gstRate: 18,
-    business: { ...DEFAULT_BUSINESS },
-    customer: {
-      name: 'Kiran Retail Ventures',
-      address: '18, Indiranagar 100 Feet Road, Bengaluru, Karnataka - 560038',
-      phone: '+91 99001 22334',
-      gstin: '29AAFCK4821M1Z5',
-    },
-    items: [
-      {
-        id: 's1-i1',
-        description: 'E-commerce Website Design & Development',
-        quantity: 1,
-        price: 45000,
-        discount: 10,
-      },
-      {
-        id: 's1-i2',
-        description: 'Annual Cloud Hosting & SSL Setup',
-        quantity: 1,
-        price: 12000,
-        discount: 0,
-      },
-    ],
-    paymentMethod: 'UPI / Bank Transfer',
-    paymentTerms: 'Net 15 Days',
-    notes: 'Payment received via NEFT. Thank you for partnering with Apex Digital Solutions!',
-    terms: '1. Payment is due within 15 days of invoice date.\n2. All disputes are subject to Bengaluru jurisdiction.',
-  },
-  {
-    id: 'sample-2',
-    invoiceNumber: 'INV-2026-0002',
-    invoiceDate: '2026-12-18',
-    dueDate: '2027-01-02',
-    status: 'unpaid',
-    template: 'executive',
-    gstType: 'igst',
-    gstRate: 18,
-    business: { ...DEFAULT_BUSINESS },
-    customer: {
-      name: 'Nova Health Systems Pvt. Ltd.',
-      address: '7B, Cyber City Tower, Gurugram, Haryana - 122002',
-      phone: '+91 98111 55667',
-      gstin: '06AABCN9045D1Z2',
-    },
-    items: [
-      {
-        id: 's2-i1',
-        description: 'Mobile App UI/UX Prototyping (20 Screens)',
-        quantity: 20,
-        price: 2500,
-        discount: 5,
-      },
-      {
-        id: 's2-i2',
-        description: 'Design System & Component Library',
-        quantity: 1,
-        price: 18000,
-        discount: 0,
-      },
-    ],
-    paymentMethod: 'Bank Transfer (NEFT/RTGS)',
-    paymentTerms: 'Net 15 Days',
-    notes: 'Please process the payment before the due date to avoid service interruption.',
-    terms: '1. Payment is due within 15 days.\n2. Late payments may attract 1.5% monthly interest.',
-  },
-  {
-    id: 'sample-3',
-    invoiceNumber: 'INV-2026-0003',
-    invoiceDate: '2026-11-28',
-    dueDate: '2026-12-12',
-    status: 'unpaid',
-    template: 'classic',
-    gstType: 'cgst_sgst',
-    gstRate: 12,
-    business: { ...DEFAULT_BUSINESS },
-    customer: {
-      name: 'GreenLeaf Organics',
-      address: '214, Jayanagar 4th Block, Bengaluru, Karnataka - 560011',
-      phone: '+91 97400 88990',
-      gstin: '29AABCG1122K1Z8',
-    },
-    items: [
-      {
-        id: 's3-i1',
-        description: 'Brand Identity & Packaging Design',
-        quantity: 1,
-        price: 28000,
-        discount: 0,
-      },
-      {
-        id: 's3-i2',
-        description: 'Social Media Creative Pack (15 Posts)',
-        quantity: 1,
-        price: 9500,
-        discount: 10,
-      },
-    ],
-    paymentMethod: 'UPI',
-    paymentTerms: 'Net 14 Days',
-    notes: 'Gentle reminder: This invoice is past its due date.',
-    terms: '1. Please share transaction reference once paid.\n2. Goods/services once delivered are non-refundable.',
-  },
-  {
-    id: 'sample-4',
-    invoiceNumber: 'INV-2026-0004',
-    invoiceDate: '2026-12-20',
-    dueDate: '2027-01-04',
-    status: 'paid',
-    template: 'modern',
-    gstType: 'igst',
-    gstRate: 18,
-    business: { ...DEFAULT_BUSINESS },
-    customer: {
-      name: 'Orbit Logistics India',
-      address: '55, Andheri East, Mumbai, Maharashtra - 400069',
-      phone: '+91 98200 33445',
-      gstin: '27AAACO7890P1Z1',
-    },
-    items: [
-      {
-        id: 's4-i1',
-        description: 'Monthly SEO & Performance Marketing Retainer',
-        quantity: 1,
-        price: 35000,
-        discount: 0,
-      },
-    ],
-    paymentMethod: 'Credit / Debit Card',
-    paymentTerms: 'Due on Receipt',
-    notes: 'Thank you for the prompt payment!',
-    terms: '1. Retainer covers services for December 2026.\n2. All taxes are charged as per GST regulations.',
-  },
-]
+export const SAMPLE_INVOICES = []
