@@ -6,6 +6,7 @@ export default function Navbar({
   onCreateNew,
   currentUser,
   onOpenAuth,
+  onOpenProfile,
   onLogout,
 }) {
   const navItems = [
@@ -77,10 +78,14 @@ export default function Navbar({
 
           {currentUser ? (
             <div className="flex items-center gap-2">
-              <div className="hidden items-center gap-1.5 rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-700 md:flex">
+              <button
+                onClick={onOpenProfile}
+                title="Manage Profile & Business Details"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-slate-100 px-3 py-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-blue-50 hover:text-blue-700"
+              >
                 <User className="h-3.5 w-3.5 text-blue-600" />
-                {currentUser.name}
-              </div>
+                <span className="hidden sm:inline">{currentUser.name}</span>
+              </button>
               <button
                 onClick={onLogout}
                 title="Logout"

@@ -4,13 +4,30 @@ import Dashboard from './components/Dashboard'
 import InvoiceList from './components/InvoiceList'
 import InvoiceEditor from './components/InvoiceEditor'
 import AuthModal from './components/AuthModal'
+import ProfileModal from './components/ProfileModal'
 import { createEmptyInvoice } from './data/sampleInvoices'
 import { generateInvoiceNumber } from './utils/invoiceUtils'
 
 const SESSION_KEY = 'billflow_current_user_v1'
+const USERS_KEY = 'billflow_users_v1'
 
 function getUserStorageKey(user) {
   return user ? `billflow_invoices_user_${user.email}` : null
+}
+
+function getProfileStorageKey(user) {
+  return user ? `billflow_profile_user_${user.email}` : null
+}
+
+function loadProfileForUser(user) {
+  const key = getProfileStorageKey(user)
+  if (!key) return null
+  try {
+    const raw = localStorage.getItem(key)
+    return raw ? JSON.parse(raw) : null
+  } catch {
+    return null
+  }
 }
 
 function loadCurrentUser() {
@@ -39,11 +56,13 @@ function loadInvoicesForUser(user) {
 
 export default function App() {
   const [currentUser, setCurrentUser] = useState(loadCurrentUser)
+  const [userProfile, setUserProfile] = useState(() => loadProfileForUser(loadCurrentUser()))
   const [invoices, setInvoices] = useState(() => loadInvoicesForUser(loadCurrentUser()))
   const [activeView, setActiveView] = useState('dashboard') // dashboard | invoices | editor
   const [editingInvoice, setEditingInvoice] = useState(null)
   const [editorMode, setEditorMode] = useState('edit')
   const [authModalOpen, setAuthModalOpen] = useState(false)
+  const [profileModalOpen, setProfileModalOpen] = useState(false)
   const [toast, setToast] = useState('')
 
   const showToast = (msg) => {
@@ -70,13 +89,38 @@ export default function App() {
       // Ignore storage errors
     }
     const userInvoices = loadInvoicesForUser(user)
+    setUserProfile(loadProfileForUser(user))
     setInvoices(userInvoices)
     setAuthModalOpen(false)
     showToast(`Welcome, ${user.name}! Your invoices are saved automatically.`)
   }
 
+  const handleSaveProfile = ({ name, business, signature }) => {
+    if (!currentUser) return
+    const updatedUser = { ...currentUser, name }
+    const updatedProfile = { business, signature }
+    setCurrentUser(updatedUser)
+    setUserProfile(updatedProfile)
+    try {
+      localStorage.setItem(SESSION_KEY, JSON.stringify(updatedUser))
+      localStorage.setItem(getProfileStorageKey(updatedUser), JSON.stringify(updatedProfile))
+      const rawUsers = localStorage.getItem(USERS_KEY)
+      if (rawUsers) {
+        const users = JSON.parse(rawUsers).map((u) =>
+          u.email === updatedUser.email ? { ...u, name } : u
+        )
+        localStorage.setItem(USERS_KEY, JSON.stringify(users))
+      }
+    } catch {
+      // Ignore storage errors
+    }
+    setProfileModalOpen(false)
+    showToast('Profile saved! New invoices will auto-fill your business details.')
+  }
+
   const handleLogout = () => {
     setCurrentUser(null)
+    setUserProfile(null)
     try {
       localStorage.removeItem(SESSION_KEY)
     } catch {
@@ -90,7 +134,14 @@ export default function App() {
 
   const handleCreateNew = () => {
     const nextNum = generateInvoiceNumber(invoices)
-    setEditingInvoice(createEmptyInvoice(invoices, nextNum))
+    const blank = createEmptyInvoice(invoices, nextNum)
+    if (currentUser && userProfile) {
+      blank.business = { ...blank.business, ...(userProfile.business || {}) }
+      if (userProfile.signature) {
+        blank.signature = userProfile.signature
+      }
+    }
+    setEditingInvoice(blank)
     setEditorMode('edit')
     setActiveView('editor')
   }
@@ -164,6 +215,7 @@ export default function App() {
         onCreateNew={handleCreateNew}
         currentUser={currentUser}
         onOpenAuth={() => setAuthModalOpen(true)}
+        onOpenProfile={() => setProfileModalOpen(true)}
         onLogout={handleLogout}
       />
 
@@ -177,6 +229,14 @@ export default function App() {
         isOpen={authModalOpen}
         onClose={() => setAuthModalOpen(false)}
         onAuthSuccess={handleAuthSuccess}
+      />
+
+      <ProfileModal
+        isOpen={profileModalOpen}
+        user={currentUser}
+        profile={userProfile}
+        onClose={() => setProfileModalOpen(false)}
+        onSave={handleSaveProfile}
       />
 
       <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
