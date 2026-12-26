@@ -30,7 +30,10 @@ export default function InvoiceEditor({
   initialInvoice,
   existingInvoices,
   initialMode = 'edit',
+  isLoggedIn = false,
+  onOpenAuth,
   onSave,
+  onGuestDownloadComplete,
   onBack,
 }) {
   const [invoice, setInvoice] = useState(initialInvoice)
@@ -119,6 +122,11 @@ export default function InvoiceEditor({
     try {
       const safeName = (invoice.invoiceNumber || 'invoice').replace(/[^a-zA-Z0-9-_]/g, '_')
       await downloadInvoicePDF(invoice, `${safeName}.pdf`)
+      if (!isLoggedIn && onGuestDownloadComplete) {
+        setTimeout(() => {
+          onGuestDownloadComplete()
+        }, 400)
+      }
     } catch (err) {
       console.error('PDF export failed:', err)
       alert('Failed to generate PDF. Please try using the Print button and choosing "Save as PDF".')
@@ -133,6 +141,22 @@ export default function InvoiceEditor({
 
   return (
     <div className="space-y-4">
+      {!isLoggedIn && (
+        <div className="no-print flex flex-col items-start justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs text-amber-900 sm:flex-row sm:items-center">
+          <p>
+            <strong>Guest Mode:</strong> After downloading the PDF, all details will be cleared automatically. Login to save this invoice.
+          </p>
+          {onOpenAuth && (
+            <button
+              onClick={onOpenAuth}
+              className="shrink-0 rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-amber-700"
+            >
+              Login / Sign Up
+            </button>
+          )}
+        </div>
+      )}
+
       {/* Action Toolbar */}
       <div className="no-print flex flex-col justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm lg:flex-row lg:items-center">
         <div className="flex items-center gap-3">

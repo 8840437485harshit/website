@@ -3,39 +3,90 @@ import Navbar from './components/Navbar'
 import Dashboard from './components/Dashboard'
 import InvoiceList from './components/InvoiceList'
 import InvoiceEditor from './components/InvoiceEditor'
-import { createEmptyInvoice, SAMPLE_INVOICES } from './data/sampleInvoices'
+import AuthModal from './components/AuthModal'
+import { createEmptyInvoice } from './data/sampleInvoices'
 import { generateInvoiceNumber } from './utils/invoiceUtils'
 
-const STORAGE_KEY = 'billflow_invoices_v1'
+const SESSION_KEY = 'billflow_current_user_v1'
 
-function loadInvoices() {
+function getUserStorageKey(user) {
+  return user ? `billflow_invoices_user_${user.email}` : null
+}
+
+function loadCurrentUser() {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY)
+    const raw = localStorage.getItem(SESSION_KEY)
+    return raw ? JSON.parse(raw) : null
+  } catch {
+    return null
+  }
+}
+
+function loadInvoicesForUser(user) {
+  const key = getUserStorageKey(user)
+  if (!key) return []
+  try {
+    const raw = localStorage.getItem(key)
     if (raw) {
       const parsed = JSON.parse(raw)
-      if (Array.isArray(parsed)) {
-        return parsed
-      }
+      if (Array.isArray(parsed)) return parsed
     }
   } catch {
-    // Ignore storage errors and return empty list
+    // Ignore storage errors
   }
-  return SAMPLE_INVOICES
+  return []
 }
 
 export default function App() {
-  const [invoices, setInvoices] = useState(loadInvoices)
+  const [currentUser, setCurrentUser] = useState(loadCurrentUser)
+  const [invoices, setInvoices] = useState(() => loadInvoicesForUser(loadCurrentUser()))
   const [activeView, setActiveView] = useState('dashboard') // dashboard | invoices | editor
   const [editingInvoice, setEditingInvoice] = useState(null)
   const [editorMode, setEditorMode] = useState('edit')
+  const [authModalOpen, setAuthModalOpen] = useState(false)
+  const [toast, setToast] = useState('')
 
+  const showToast = (msg) => {
+    setToast(msg)
+    setTimeout(() => setToast(''), 3500)
+  }
+
+  // Persist invoices ONLY when a user is logged in
   useEffect(() => {
+    const key = getUserStorageKey(currentUser)
+    if (!key) return
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(invoices))
+      localStorage.setItem(key, JSON.stringify(invoices))
     } catch {
       // Ignore quota errors
     }
-  }, [invoices])
+  }, [invoices, currentUser])
+
+  const handleAuthSuccess = (user) => {
+    setCurrentUser(user)
+    try {
+      localStorage.setItem(SESSION_KEY, JSON.stringify(user))
+    } catch {
+      // Ignore storage errors
+    }
+    const userInvoices = loadInvoicesForUser(user)
+    setInvoices(userInvoices)
+    setAuthModalOpen(false)
+    showToast(`Welcome, ${user.name}! Your invoices are saved automatically.`)
+  }
+
+  const handleLogout = () => {
+    setCurrentUser(null)
+    try {
+      localStorage.removeItem(SESSION_KEY)
+    } catch {
+      // Ignore storage errors
+    }
+    setInvoices([])
+    setEditingInvoice(null)
+    setActiveView('dashboard')
+    showToast('Logged out. Guest mode active — details clear after PDF download.')
+  }
 
   const handleCreateNew = () => {
     const nextNum = generateInvoiceNumber(invoices)
@@ -57,6 +108,11 @@ export default function App() {
   }
 
   const handleSave = (savedInvoice) => {
+    if (!currentUser) {
+      setAuthModalOpen(true)
+      showToast('Please login or sign up to save your invoice.')
+      return
+    }
     setInvoices((prev) => {
       const exists = prev.some((i) => i.id === savedInvoice.id)
       if (exists) {
@@ -64,6 +120,14 @@ export default function App() {
       }
       return [savedInvoice, ...prev]
     })
+    showToast('Invoice saved to your account!')
+  }
+
+  const handleGuestDownloadComplete = () => {
+    const nextNum = generateInvoiceNumber([])
+    setEditingInvoice(createEmptyInvoice([], nextNum))
+    setInvoices([])
+    showToast('PDF downloaded! Guest details have been cleared. Login to save next time.')
   }
 
   const handleDuplicate = (inv) => {
@@ -98,9 +162,38 @@ export default function App() {
         activeView={activeView}
         onNavigate={(view) => setActiveView(view)}
         onCreateNew={handleCreateNew}
+        currentUser={currentUser}
+        onOpenAuth={() => setAuthModalOpen(true)}
+        onLogout={handleLogout}
+      />
+
+      {toast && (
+        <div className="no-print fixed bottom-5 right-5 z-50 rounded-xl bg-slate-900 px-4 py-3 text-xs font-medium text-white shadow-lg">
+          {toast}
+        </div>
+      )}
+
+      <AuthModal
+        isOpen={authModalOpen}
+        onClose={() => setAuthModalOpen(false)}
+        onAuthSuccess={handleAuthSuccess}
       />
 
       <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+        {!currentUser && activeView !== 'editor' && (
+          <div className="no-print mb-5 flex flex-col items-start justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900 sm:flex-row sm:items-center">
+            <p>
+              <span className="font-bold">Guest Mode:</span> You can generate &amp; download invoices without signing in, and details will automatically clear after download. <strong>Login / Sign Up</strong> to save your invoices permanently.
+            </p>
+            <button
+              onClick={() => setAuthModalOpen(true)}
+              className="shrink-0 rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-amber-700"
+            >
+              Login / Sign Up
+            </button>
+          </div>
+        )}
+
         {activeView === 'dashboard' && (
           <Dashboard
             invoices={invoices}
@@ -128,10 +221,14 @@ export default function App() {
 
         {activeView === 'editor' && editingInvoice && (
           <InvoiceEditor
+            key={editingInvoice.id}
             initialInvoice={editingInvoice}
             existingInvoices={invoices}
             initialMode={editorMode}
+            isLoggedIn={Boolean(currentUser)}
+            onOpenAuth={() => setAuthModalOpen(true)}
             onSave={handleSave}
+            onGuestDownloadComplete={handleGuestDownloadComplete}
             onBack={() => setActiveView('invoices')}
           />
         )}
