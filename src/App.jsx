@@ -19,12 +19,32 @@ function getProfileStorageKey(user) {
   return user ? `billflow_profile_user_${user.email}` : null
 }
 
+function normalizeProfile(raw) {
+  if (!raw) return null
+  if (Array.isArray(raw.businesses)) {
+    return raw
+  }
+  // Migrate legacy single-business profile
+  if (raw.business) {
+    const biz = {
+      id: 'biz_default',
+      ...raw.business,
+      signature: raw.signature || '',
+    }
+    return {
+      businesses: [biz],
+      activeBusinessId: biz.id,
+    }
+  }
+  return null
+}
+
 function loadProfileForUser(user) {
   const key = getProfileStorageKey(user)
   if (!key) return null
   try {
     const raw = localStorage.getItem(key)
-    return raw ? JSON.parse(raw) : null
+    return raw ? normalizeProfile(JSON.parse(raw)) : null
   } catch {
     return null
   }
@@ -95,10 +115,10 @@ export default function App() {
     showToast(`Welcome, ${user.name}! Your invoices are saved automatically.`)
   }
 
-  const handleSaveProfile = ({ name, business, signature }) => {
+  const handleSaveProfile = ({ name, businesses, activeBusinessId }) => {
     if (!currentUser) return
     const updatedUser = { ...currentUser, name }
-    const updatedProfile = { business, signature }
+    const updatedProfile = { businesses, activeBusinessId }
     setCurrentUser(updatedUser)
     setUserProfile(updatedProfile)
     try {
@@ -115,7 +135,7 @@ export default function App() {
       // Ignore storage errors
     }
     setProfileModalOpen(false)
-    showToast('Profile saved! New invoices will auto-fill your business details.')
+    showToast('Business profiles saved! New invoices will auto-fill your default business.')
   }
 
   const handleLogout = () => {
@@ -135,10 +155,19 @@ export default function App() {
   const handleCreateNew = () => {
     const nextNum = generateInvoiceNumber(invoices)
     const blank = createEmptyInvoice(invoices, nextNum)
-    if (currentUser && userProfile) {
-      blank.business = { ...blank.business, ...(userProfile.business || {}) }
-      if (userProfile.signature) {
-        blank.signature = userProfile.signature
+    if (currentUser && userProfile?.businesses?.length > 0) {
+      const activeBiz =
+        userProfile.businesses.find((b) => b.id === userProfile.activeBusinessId) ||
+        userProfile.businesses[0]
+      blank.business = {
+        name: activeBiz.name || '',
+        logo: activeBiz.logo || '',
+        address: activeBiz.address || '',
+        phone: activeBiz.phone || '',
+        gstin: activeBiz.gstin || '',
+      }
+      if (activeBiz.signature) {
+        blank.signature = activeBiz.signature
       }
     }
     setEditingInvoice(blank)
@@ -286,6 +315,7 @@ export default function App() {
             existingInvoices={invoices}
             initialMode={editorMode}
             isLoggedIn={Boolean(currentUser)}
+            savedBusinesses={currentUser ? userProfile?.businesses || [] : []}
             onOpenAuth={() => setAuthModalOpen(true)}
             onSave={handleSave}
             onGuestDownloadComplete={handleGuestDownloadComplete}

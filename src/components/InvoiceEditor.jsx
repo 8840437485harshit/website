@@ -31,6 +31,7 @@ export default function InvoiceEditor({
   existingInvoices,
   initialMode = 'edit',
   isLoggedIn = false,
+  savedBusinesses = [],
   onOpenAuth,
   onSave,
   onGuestDownloadComplete,
@@ -250,7 +251,40 @@ export default function InvoiceEditor({
         >
           {/* Business Details */}
           <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-            <h2 className="text-sm font-bold text-slate-900">Business Details</h2>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-sm font-bold text-slate-900">Business Details</h2>
+              {savedBusinesses.length > 0 && (
+                <select
+                  defaultValue=""
+                  onChange={(e) => {
+                    const biz = savedBusinesses.find((b) => b.id === e.target.value)
+                    if (!biz) return
+                    setInvoice((prev) => ({
+                      ...prev,
+                      business: {
+                        name: biz.name || '',
+                        logo: biz.logo || '',
+                        address: biz.address || '',
+                        phone: biz.phone || '',
+                        gstin: biz.gstin || '',
+                      },
+                      signature: biz.signature || '',
+                    }))
+                  }}
+                  aria-label="Switch saved business"
+                  className="rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700 focus:border-blue-500 focus:outline-none"
+                >
+                  <option value="" disabled>
+                    Switch Business Profile
+                  </option>
+                  {savedBusinesses.map((b, idx) => (
+                    <option key={b.id} value={b.id}>
+                      {b.name || `Business ${idx + 1}`}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </div>
             <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="sm:col-span-2">
                 <label className="mb-1 block text-xs font-medium text-slate-600">
